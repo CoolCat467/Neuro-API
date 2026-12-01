@@ -773,7 +773,7 @@ class AbstractHandlerNeuroServerClient(AbstractNeuroServerClient):
     )
 
     """Max time to wait for an action result before giving up."""
-    ACTION_RESULT_MOVE_ON_AFTER: ClassVar[int] = 30
+    ACTION_RESULT_MOVE_ON_AFTER: ClassVar[int] = 20
 
     def __init__(self) -> None:
         """Initialize the Neuro Server Client with default state.
@@ -990,7 +990,7 @@ class AbstractHandlerNeuroServerClient(AbstractNeuroServerClient):
         """Return action results from channel or give up after too long.
 
         https://github.com/VedalAI/neuro-sdk/blob/main/API/SPECIFICATION.md#action-result
-        says that the official server waits for "about 30 seconds" before
+        says that the official server waits for "about 20 seconds" before
         giving up, treating the action as failed, and discards any results.
 
         For "treating the action as failed", I assume that means
