@@ -119,7 +119,7 @@ def deprecated_async_alias(
 ) -> Callable[ArgsT, Awaitable[RetT]]:
     @deprecated(version, issue=issue, instead=new_fn)
     @wraps(new_fn, assigned=("__module__", "__annotations__"))
-    async def wrapper(  # type: ignore[misc]
+    async def wrapper(
         *args: ArgsT.args,
         **kwargs: ArgsT.kwargs,
     ) -> RetT:
