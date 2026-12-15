@@ -214,6 +214,106 @@ class AbstractNeuroAPI(AbstractNeuroAPIClient):
             command.context_command(self.game_title, message, silent),
         )
 
+    async def send_speech_started(
+        self,
+        message: str,
+        id_: str,
+        speaker: str,
+        text: str | None = None,
+        expected_duration_ms: int = 30_000,
+        reply: command.SpeechReplyType = command.SpeechReplyType.MAYBE,
+        responder: str | None = None,
+    ) -> None:
+        """Send a message to Neuro that a line of in-game dialogue has started.
+
+        This message tells Neuro that a line of in-game dialogue (an
+        NPC, a narrator, a cutscene) has started being spoken out loud.
+        She treats it like someone talking in a voice call: while the
+        line is playing she will not start talking, and if she was in
+        the middle of a response she stops shortly after instead of
+        talking over it. No audio is involved.
+
+        Args:
+            id (str): An identifier for this line, chosen by the game
+                (at most 256 characters). You will send it again in the
+                matching speech/ended message. Use a new id every time a
+                line is spoken: once a line has ended, a later
+                `speech/started` with the same id is ignored. If several
+                connections report the same line (e.g. one game process
+                per character), they should all use the same id so that
+                the line only counts once.
+            speaker (str): The name of whoever is speaking (at most 200
+                characters). **This information will be directly
+                received by Neuro.**
+            test (str, optional): What is being said (at most 4000
+                characters). If provided, Neuro hears it as the speaker
+                saying it, so you should not also send the line as a
+                context message. If omitted, she only knows that the
+                speaker was talking. **This information will be directly
+                received by Neuro.**
+            expected_duration_ms (int): How long the line is expected to
+                take, as a whole number of milliseconds (at most
+                600000). This is only a safety net for when
+                `speech/ended` never arrives: the line is then
+                considered ended shortly after this duration, or after
+                about 30 seconds if you did not provide one.
+            reply (SpeechReplyType): What Neuro should do once the
+                dialogue has gone quiet. `"never"` means she is not
+                prompted to respond. `"maybe"` means she might comment
+                on it, like she might with a non-silent context message.
+                `"always"` means she will respond to it. If another line
+                starts right after one ends, they count as one stretch
+                of dialogue and only the reply of the last line is used.
+            responder (str, optional): Only used with `reply="always"`,
+                and only matters if more than one character is listening
+                to the dialogue. The `characterId` (see startup
+                acknowledgement) of the character that should respond.
+                If omitted, one of them is picked for you.
+
+        Note:
+            Action forces are not affected by dialogue: an
+            `actions/force` sent while a line is playing is still
+            handled. If the connection closes while a line is open, the
+            line ends without a reply.
+
+        """
+        await self.send_command_data(
+            command.speech_started_command(
+                self.game_title,
+                id_,
+                speaker,
+                text,
+                expected_duration_ms,
+                reply,
+                responder,
+            ),
+        )
+
+    async def send_speech_ended(
+        self,
+        message: str,
+        id_: str,
+        speaker: str,
+        text: str | None = None,
+        expected_duration_ms: int = 30_000,
+        reply: command.SpeechReplyType = command.SpeechReplyType.MAYBE,
+        responder: str | None = None,
+    ) -> None:
+        """Send a message to Neuro that a line of in-game dialogue has ended.
+
+        This message tells Neuro that a line previously reported with
+        `speech/started` has stopped, either because it finished or
+        because it was skipped.
+
+        Args:
+            id (str): The id of the line that ended, as sent in
+                `speech/started`.
+
+        """
+        await self.send_command_data(
+            command.speech_ended_command(self.game_title, id_),
+        )
+
     async def register_actions(self, actions: list[command.Action]) -> None:
         """Register a list of actions with Neuro.
 
@@ -288,6 +388,7 @@ class AbstractNeuroAPI(AbstractNeuroAPIClient):
         action_names: Sequence[str],
         ephemeral_context: bool = False,
         priority: command.ForcePriority = command.ForcePriority.LOW,
+        silent: bool = False,
     ) -> None:
         """Force Neuro to execute an action with specific context.
 
@@ -325,6 +426,10 @@ class AbstractNeuroAPI(AbstractNeuroAPIClient):
                 speech and make her respond at once. Use
                 `command.ForcePriority.CRITICAL` with caution, as it may
                 lead to abrupt and potentially jarring interruptions.
+            silent (bool):
+                If `True`, Neuro picks an action without saying anything
+                out loud about it. Failed actions are still retried as
+                usual, and `priority` still applies.
 
         Raises:
             ValueError: If any specified action name is not currently
@@ -352,6 +457,7 @@ class AbstractNeuroAPI(AbstractNeuroAPIClient):
                 action_names,
                 ephemeral_context,
                 priority,
+                silent,
             ),
         )
 
