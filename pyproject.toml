@@ -54,7 +54,7 @@ version = {attr = "neuro_api.api.__version__"}
 
 [project.optional-dependencies]
 voice = [
-    "numpy>=2.5.5",
+    "numpy>=2.5.5; python_version >= '3.12'",
 ]
 tests = [
     "pytest>=5.0",
