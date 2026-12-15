@@ -53,6 +53,9 @@ version = {attr = "neuro_api.api.__version__"}
 "Bug Tracker" = "https://github.com/CoolCat467/Neuro-API/issues"
 
 [project.optional-dependencies]
+voice = [
+    "numpy>=2.5.5",
+]
 tests = [
     "pytest>=5.0",
     "pytest-cov>=6.0.0",
