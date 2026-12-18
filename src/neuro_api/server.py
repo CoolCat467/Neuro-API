@@ -1125,21 +1125,39 @@ class AbstractHandlerNeuroServerClient(AbstractNeuroServerClient):
     ##    speaker: str,
     ##    talking: bool,
     ##) -> None:
-    ##
-    ##
-    ##async def handle_speech_started(
-    ##    self,
-    ##    game_title: str,
-    ##    id_: str,
-    ##    speaker: str,
-    ##    text: str | None,
-    ##    expected_duration_ms: int | None,
-    ##    reply: SpeechReplyType,
-    ##    responder: str | None,
-    ##) -> None:
-    ##    self.check_game_title(game_title)
-    ##
-    ##    self.add_
+
+    async def handle_speech_started(  # noqa: D102
+        self,
+        game_title: str,
+        id_: str,
+        speaker: str,
+        text: str | None,
+        expected_duration_ms: int | None,
+        reply: SpeechReplyType,
+        responder: str | None,
+    ) -> None:
+        self.check_game_title(game_title)
+
+        # record speaker somehow
+        # self.speaker_talking_status(speaker, True)
+
+        # trigger talking status to be False in the future
+        ##talking_status_timeout = (
+        ##    expected_duration_ms if expected_duration_ms is not None else 30000
+        ##)
+
+    async def handle_speech_ended(  # noqa: D102
+        self,
+        game_title: str,
+        id_: str,
+    ) -> None:
+        self.check_game_title(game_title)
+
+        # speaker = speaker_id_lookup.get(id_)
+        # self.speaker_talking_status(speaker, False)
+
+        # once there are no speakers remaining, have responder recorded
+        # from handle_speech_started respond aloud.
 
     @abstractmethod
     def register_action(self, action: Action) -> None:
