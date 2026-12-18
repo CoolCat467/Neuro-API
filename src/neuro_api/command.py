@@ -306,41 +306,45 @@ def speech_started_command(
     audio is involved.
 
     Args:
-        game (str): The name of the game context is being sent for.
-        id (str): An identifier for this line, chosen by the game (at
-            most 256 characters). You will send it again in the matching
+        game (str):
+            The name of the game context is being sent for.
+        id_ (str):
+            An identifier for this line, chosen by the game (at most 256
+            characters). You will send it again in the matching
             speech/ended message. Use a new id every time a line is
             spoken: once a line has ended, a later `speech/started` with
             the same id is ignored. If several connections report the
             same line (e.g. one game process per character), they should
             all use the same id so that the line only counts once.
-        speaker (str): The name of whoever is speaking (at most 200
-            characters). **This information will be directly received by
-            Neuro.**
-        test (str, optional): What is being said (at most 4000
-            characters). If provided, Neuro hears it as the speaker
-            saying it, so you should not also send the line as a context
-            message. If omitted, she only knows that the speaker was
-            talking. **This information will be directly received by
-            Neuro.**
-        expected_duration_ms (int): How long the line is expected to
-            take, as a whole number of milliseconds (at most 600000).
-            This is only a safety net for when `speech/ended` never
-            arrives: the line is then considered ended shortly after
-            this duration, or after about 30 seconds if you did not
-            provide one.
-        reply (SpeechReplyType): What Neuro should do once the dialogue
-            has gone quiet. `"never"` means she is not prompted to
-            respond. `"maybe"` means she might comment on it, like she
-            might with a non-silent context message. `"always"` means
-            she will respond to it. If another line starts right after
-            one ends, they count as one stretch of dialogue and only the
-            reply of the last line is used.
-        responder (str, optional): Only used with `reply="always"`, and
-            only matters if more than one character is listening to the
-            dialogue. The `characterId` (see startup acknowledgement) of
-            the character that should respond. If omitted, one of them
-            is picked for you.
+        speaker (str):
+            The name of whoever is speaking (at most 200 characters).
+            **This information will be directly received by Neuro.**
+        text (str, optional):
+            What is being said (at most 4000 characters). If provided,
+            Neuro hears it as the speaker saying it, so you should not
+            also send the line as a context message. If omitted, she
+            only knows that the speaker was talking. **This information
+            will be directly received by Neuro.**
+        expected_duration_ms (int):
+            How long the line is expected to take, as a whole number of
+            milliseconds (at most 600000). This is only a safety net for
+            when `speech/ended` never arrives: the line is then
+            considered ended shortly after this duration, or after about
+            30 seconds if you did not provide one.
+        reply (SpeechReplyType):
+            What Neuro should do once the dialogue has gone quiet.
+            `"never"` means she is not prompted to respond. `"maybe"`
+            means she might comment on it, like she might with a
+            non-silent context message. `"always"` means she will
+            respond to it. If another line starts right after one ends,
+            they count as one stretch of dialogue and only the reply of
+            the last line is used.
+        responder (str, optional):
+            Only used with `reply="always"`, and only matters if more
+            than one character is listening to the dialogue. The
+            `characterId` (see startup acknowledgement) of the character
+            that should respond. If omitted, one of them is picked for
+            you.
 
     Note:
         Action forces are not affected by dialogue: an `actions/force`
@@ -385,9 +389,10 @@ def speech_ended_command(
     it was skipped.
 
     Args:
-        game (str): The name of the game context is being sent for.
-        id (str): The id of the line that ended, as sent in
-            `speech/started`.
+        game (str):
+            The name of the game context is being sent for.
+        id_ (str):
+            The id of the line that ended, as sent in `speech/started`.
 
     Returns:
         bytes: A formatted speech/ended command for the specified game.

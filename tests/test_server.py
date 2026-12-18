@@ -155,6 +155,7 @@ class TestAbstractNeuroServerClient:
                 ephemeral_context: bool,
                 action_names: list[str],
                 priority: ForcePriority,
+                silent: bool,
             ) -> None:
                 raise NotImplementedError()
 
@@ -292,6 +293,7 @@ class TestHandlerClient(AbstractHandlerNeuroServerClient):
         ephemeral_context: bool,
         action_names: frozenset[str],
         priority: ForcePriority = ForcePriority.LOW,
+        silent: bool = False,
     ) -> tuple[str, str | None]:
         return next(iter(action_names)), None
 
@@ -482,6 +484,7 @@ class TestAbstractHandlerNeuroServerClient:
                     False,
                     ["action1", "action2"],
                     ForcePriority.LOW,
+                    False,
                 )
 
                 # Should only be called once since first attempt succeeded
@@ -516,6 +519,7 @@ class TestAbstractHandlerNeuroServerClient:
                     False,
                     ["action1", "action2"],
                     ForcePriority.LOW,
+                    False,
                 )
 
                 assert call_count == 3  # Should retry until success
@@ -560,6 +564,7 @@ class TestAbstractRecordingNeuroServerClient:
                 ephemeral_context: bool,
                 action_names: frozenset[str],
                 priority: ForcePriority = ForcePriority.LOW,
+                silent: bool = False,
             ) -> tuple[str, str | None]:
                 return next(iter(action_names)), None
 
@@ -687,6 +692,7 @@ class TestBaseClient(BaseTrioNeuroServerClient):
         ephemeral_context: bool,
         action_names: frozenset[str],
         priority: ForcePriority = ForcePriority.LOW,
+        silent: bool = False,
     ) -> tuple[str, str | None]:
         return next(iter(action_names)), None
 
@@ -906,6 +912,7 @@ class TestAbstractTrioNeuroServer:
                 ephemeral_context: bool,
                 actions: tuple[Action, ...],
                 priority: ForcePriority = ForcePriority.LOW,
+                silent: bool = False,
             ) -> tuple[str, str | None]:
                 return actions[0].name, None
 
