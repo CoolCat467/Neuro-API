@@ -1119,6 +1119,28 @@ class AbstractHandlerNeuroServerClient(AbstractNeuroServerClient):
 
         self.add_context(message, not silent)
 
+    ##@abstractmethod
+    ##async def speaker_talking_status(
+    ##    self,
+    ##    speaker: str,
+    ##    talking: bool,
+    ##) -> None:
+    ##
+    ##
+    ##async def handle_speech_started(
+    ##    self,
+    ##    game_title: str,
+    ##    id_: str,
+    ##    speaker: str,
+    ##    text: str | None,
+    ##    expected_duration_ms: int | None,
+    ##    reply: SpeechReplyType,
+    ##    responder: str | None,
+    ##) -> None:
+    ##    self.check_game_title(game_title)
+    ##
+    ##    self.add_
+
     @abstractmethod
     def register_action(self, action: Action) -> None:
         """Register a single action for the current game session.
