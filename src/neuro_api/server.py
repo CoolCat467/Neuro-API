@@ -121,6 +121,10 @@ class ForceActionsData(TypedDict):
         priority (ForcePriority):
             Determines how urgently Neuro should respond to the action
             force when she is speaking.
+        silent (bool):
+            If `True`, Neuro picks an action without saying anything out
+            loud about it. Failed actions are still retried as usual,
+            and `priority` still applies.
 
     """
 
@@ -129,6 +133,7 @@ class ForceActionsData(TypedDict):
     ephemeral_context: NotRequired[bool]
     action_names: list[str]
     priority: NotRequired[Literal["low", "medium", "high", "critical"]]
+    silent: NotRequired[bool]
 
 
 class ActionResultData(TypedDict):
@@ -507,6 +512,7 @@ class AbstractNeuroServerClient(AbstractNeuroAPIClient):
         ephemeral_context: bool,
         action_names: list[str],
         priority: ForcePriority,
+        silent: bool,
     ) -> None:
         """Force Neuro to choose and execute actions from a specified list.
 
@@ -514,20 +520,25 @@ class AbstractNeuroServerClient(AbstractNeuroAPIClient):
         Neuro's action selection for a specific game scenario.
 
         Args:
-            game_title (str): The title of the game. This value should
-                remain consistent throughout the websocket client session.
-            state (str | None): A detailed description of the current
-                game state. Can be in various formats (plaintext, JSON,
-                Markdown) and is directly passed to Neuro.
-            query (str): A plaintext instruction specifying what Neuro
-                should do in the current context. Directly received by Neuro.
-            ephemeral_context (bool): Controls context persistence:
+            game_title (str):
+                The title of the game. This value should remain
+                consistent throughout the websocket client session.
+            state (str | None):
+                A detailed description of the current game state. Can be
+                in various formats (plaintext, JSON, Markdown) and is
+                directly passed to Neuro.
+            query (str):
+                A plaintext instruction specifying what Neuro should do
+                in the current context. Directly received by Neuro.
+            ephemeral_context (bool):
+                Controls context persistence:
                 - False: Context (state and query) is remembered after
                   actions force completion
                 - True: Context is only remembered during the actions
                   force operation
-            action_names (list[str]): Names of actions Neuro MUST choose
-                from when executing the force command.
+            action_names (list[str]):
+                Names of actions Neuro MUST choose from when executing
+                the force command.
             priority (ForcePriority):
                 Determines how urgently Neuro should respond to the
                 action force when she is speaking. If Neuro is not
@@ -541,6 +552,10 @@ class AbstractNeuroServerClient(AbstractNeuroAPIClient):
                 will interrupt her speech and make her respond at once.
                 Use `ForcePriority.CRITICAL` with caution, as it may
                 lead to abrupt and potentially jarring interruptions.
+            silent (bool):
+                If `True`, pick an action without saying anything out
+                loud about it. Failed actions are still retried as
+                usual, and `priority` still applies.
 
         """
 
@@ -726,6 +741,7 @@ class AbstractNeuroServerClient(AbstractNeuroAPIClient):
                 force_actions_data.get("ephemeral_context", False),
                 action_names,
                 ForcePriority(force_actions_data.get("priority", "low")),
+                bool(force_actions_data.get("silent", False)),
             )
         elif command_type == "action/result":
             if data is None:
@@ -1133,6 +1149,7 @@ class AbstractHandlerNeuroServerClient(AbstractNeuroServerClient):
         ephemeral_context: bool,
         action_names: frozenset[str],
         priority: ForcePriority = ForcePriority.LOW,
+        silent: bool = False,
     ) -> tuple[str, str | None]:
         """Select an action and generate its data for a forced action scenario.
 
@@ -1142,21 +1159,32 @@ class AbstractHandlerNeuroServerClient(AbstractNeuroServerClient):
         returns her chosen action and associated data.
 
         Args:
-            state (str | None): Detailed description of the current game state.
-                Can be in any format (plaintext, JSON, Markdown, etc.) and is
-                passed directly to Neuro for context understanding. None indicates
-                no specific state information is available.
-            query (str): Plaintext instruction telling Neuro what she should
-                accomplish in this scenario. This directive is passed directly
-                to Neuro and guides her action selection process.
-            ephemeral_context (bool): Controls context persistence after completion:
-                - False: State and query information is retained in Neuro's
-                  context memory for future reference
-                - True: State and query are only used during this force action
-                  and are not retained afterward
-            action_names (frozenset[str]): Constrained set of action names that
-                Neuro MUST choose from. Her selection is limited to only these
-                registered actions.
+            state (str | None):
+                Detailed description of the current game state. Can be
+                in any format (plaintext, JSON, Markdown, etc.) and is
+                passed directly to Neuro for context understanding. None
+                indicates no specific state information is available.
+            query (str):
+                Plaintext instruction telling Neuro what she should
+                accomplish in this scenario. This directive is passed
+                directly to Neuro and guides her action selection
+                process.
+            ephemeral_context (bool):
+                Controls context persistence after completion
+                - False:
+                    State and query information is retained in Neuro's
+                    context memory for future reference
+                - True:
+                    State and query are only used during this force
+                    action and are not retained afterward
+            action_names (frozenset[str]):
+                Constrained set of action names that Neuro MUST choose
+                from. Her selection is limited to only these registered
+                actions.
+            silent (bool):
+                If `True`, pick an action without saying anything out
+                loud about it. Failed actions are still retried as
+                usual, and `priority` still applies.
 
         Returns:
             tuple[str, str | None]: A tuple containing:
@@ -1190,6 +1218,7 @@ class AbstractHandlerNeuroServerClient(AbstractNeuroServerClient):
         ephemeral_context: bool,
         action_names: list[str],
         priority: ForcePriority,
+        silent: bool,
     ) -> None:
         """Execute a forced action sequence with automatic retry on failure.
 
@@ -1199,14 +1228,22 @@ class AbstractHandlerNeuroServerClient(AbstractNeuroServerClient):
         required by the Neuro API specification.
 
         Args:
-            state (str | None): Current game state description passed to Neuro.
+            state (str | None):
+                Current game state description passed to Neuro.
                 Format-agnostic (plaintext, JSON, Markdown, etc.).
-            query (str): Plaintext instruction for what Neuro should accomplish.
-            ephemeral_context (bool): Context retention flag:
+            query (str):
+                Plaintext instruction for what Neuro should accomplish.
+            ephemeral_context (bool):
+                Context retention flag:
                 - False: Context is permanently added to Neuro's memory
                 - True: Context is only used for this forced action sequence
-            action_names (list[str]): Available actions that Neuro can choose from.
+            action_names (list[str]):
+                Available actions that Neuro can choose from.
                 Converted to frozenset for the choice method.
+            silent (bool):
+                If `True`, pick an action without saying anything out
+                loud about it. Failed actions are still retried as
+                usual, and `priority` still applies.
 
         Behavior:
             1. Calls ``choose_force_action`` to get Neuro's selected action and data
@@ -1240,6 +1277,7 @@ class AbstractHandlerNeuroServerClient(AbstractNeuroServerClient):
                 ephemeral_context,
                 frozenset(action_names),
                 priority,
+                silent,
             )
             success, _message = await self.submit_action(
                 action_name,
@@ -1294,6 +1332,7 @@ class AbstractHandlerNeuroServerClient(AbstractNeuroServerClient):
         ephemeral_context: bool,
         action_names: list[str],
         priority: ForcePriority,
+        silent: bool,
     ) -> None:
         """Process a force actions command from the game client.
 
@@ -1327,6 +1366,10 @@ class AbstractHandlerNeuroServerClient(AbstractNeuroServerClient):
                 will interrupt her speech and make her respond at once.
                 Use `ForcePriority.CRITICAL` with caution, as it may
                 lead to abrupt and potentially jarring interruptions.
+            silent (bool):
+                If `True`, Neuro picks an action without saying anything
+                out loud about it. Failed actions are still retried as
+                usual, and `priority` still applies.
 
         Behavior:
             1. Validates the game title matches the current session
@@ -1355,6 +1398,7 @@ class AbstractHandlerNeuroServerClient(AbstractNeuroServerClient):
             ephemeral_context,
             action_names,
             priority,
+            silent,
         )
         await self.submit_call_async_soon(do_actions_force)
 
@@ -1965,6 +2009,7 @@ class TrioNeuroServerClient(BaseTrioNeuroServerClient):
         ephemeral_context: bool,
         action_names: frozenset[str],
         priority: ForcePriority = ForcePriority.LOW,
+        silent: bool = False,
     ) -> tuple[str, str | None]:
         """Delegate action selection to the parent server.
 
@@ -1972,11 +2017,20 @@ class TrioNeuroServerClient(BaseTrioNeuroServerClient):
         processing, converting action names to full Action objects.
 
         Args:
-            state (str | None): Current game state description for Neuro's context.
-            query (str): Instruction telling Neuro what she should accomplish.
-            ephemeral_context (bool): Whether context should persist after completion.
-            action_names (frozenset[str]): Set of action names Neuro must choose from.
-            priority (ForcePriority): Action force priority level.
+            state (str | None):
+                Current game state description for Neuro's context.
+            query (str):
+                Instruction telling Neuro what she should accomplish.
+            ephemeral_context (bool):
+                Whether context should persist after completion.
+            action_names (frozenset[str]):
+                Set of action names Neuro must choose from.
+            priority (ForcePriority):
+                Action force priority level.
+            silent (bool):
+                If `True`, pick an action without saying anything out
+                loud about it. Failed actions are still retried as
+                usual, and `priority` still applies.
 
         Returns:
             tuple[str, str | None]: Tuple containing:
@@ -2009,6 +2063,8 @@ class TrioNeuroServerClient(BaseTrioNeuroServerClient):
             query,
             ephemeral_context,
             tuple(self.actions[name] for name in action_names),
+            priority,
+            silent,
         )
 
     async def submit_call_async_soon(  # noqa: D102
@@ -2204,6 +2260,7 @@ class AbstractTrioNeuroServer(metaclass=ABCMeta):
         ephemeral_context: bool,
         actions: tuple[Action, ...],
         priority: ForcePriority = ForcePriority.LOW,
+        silent: bool = True,
     ) -> tuple[str, str | None]:
         """Select an action for Neuro to perform from a constrained set.
 
@@ -2212,23 +2269,33 @@ class AbstractTrioNeuroServer(metaclass=ABCMeta):
         forced actions.
 
         Args:
-            game_title (str | None): The title of the requesting game. May be
-                None if the request comes from an unidentified source.
-            state (str | None): Detailed description of the current game state.
-                Can be in any format (plaintext, JSON, Markdown, etc.) and is
+            game_title (str | None):
+                The title of the requesting game. May be None if the
+                request comes from an unidentified source.
+            state (str | None):
+                Detailed description of the current game state. Can be
+                in any format (plaintext, JSON, Markdown, etc.) and is
                 intended for direct consumption by the Neuro AI system.
-            query (str): Plaintext instruction describing what Neuro should
-                accomplish in the current scenario. Passed directly to Neuro
-                for decision-making guidance.
-            ephemeral_context (bool): Context persistence control:
+            query (str):
+                Plaintext instruction describing what Neuro should
+                accomplish in the current scenario. Passed directly to
+                Neuro for decision-making guidance.
+            ephemeral_context (bool):
+                Context persistence control:
                 - False: State and query information is retained in Neuro's
                   memory after the action selection completes
                 - True: State and query are only used during this selection
                   process and are not retained afterward
-            actions (tuple[Action, ...]): Immutable sequence of Action objects
-                that Neuro must choose from. Each Action contains name,
-                description, and optional JSON schema for data validation.
-            priority (ForcePriority): Force action priority.
+            actions (tuple[Action, ...]):
+                Immutable sequence of Action objects that Neuro must
+                choose from. Each Action contains name, description, and
+                optional JSON schema for data validation.
+            priority (ForcePriority):
+                Force action priority.
+            silent (bool):
+                If `True`, pick an action without saying anything out
+                loud about it. Failed actions are still retried as
+                usual, and `priority` still applies.
 
         Returns:
             tuple[str, str | None]: A tuple containing:
@@ -2250,7 +2317,7 @@ class AbstractTrioNeuroServer(metaclass=ABCMeta):
             - Multiple concurrent force action requests may be processed
 
         Example Implementation:
-            >>> async def choose_force_action(self, game_title, state, query, ephemeral_context, actions):
+            >>> async def choose_force_action(self, game_title, state, query, ephemeral_context, actions, silent):
             ...     ai_request = {
             ...         "game": game_title,
             ...         "state": state,
@@ -2258,7 +2325,7 @@ class AbstractTrioNeuroServer(metaclass=ABCMeta):
             ...         "ephemeral": ephemeral_context,
             ...         "available_actions": [action.to_dict() for action in actions]
             ...     }
-            ...     response = await self.neuro_ai.request_action_selection(ai_request)
+            ...     response = await self.neuro_ai.request_action_selection(ai_request, silent)
             ...     return response["action_name"], response["action_data"]
 
         """
@@ -2678,6 +2745,7 @@ class ConsoleInteractiveNeuroServer(AbstractTrioNeuroServer):
         ephemeral_context: bool,
         actions: tuple[Action, ...],
         priority: ForcePriority = ForcePriority.LOW,
+        silent: bool = False,
     ) -> tuple[str, str | None]:
         """Prompt console operator to select an action and provide data.
 
@@ -2685,16 +2753,25 @@ class ConsoleInteractiveNeuroServer(AbstractTrioNeuroServer):
         prompts for action selection and optional JSON data input.
 
         Args:
-            game_title (str | None): The requesting game's title, displayed
-                for operator context and multi-client tracking.
-            state (str | None): Current game state description, displayed
-                to help the operator understand the scenario.
-            query (str): Instruction describing what should be accomplished,
+            game_title (str | None):
+                The requesting game's title, displayed for operator
+                context and multi-client tracking.
+            state (str | None):
+                Current game state description, displayed to help the
+                operator understand the scenario.
+            query (str):
+                Instruction describing what should be accomplished,
                 displayed to guide the operator's decision.
-            ephemeral_context (bool): Context persistence flag, displayed
-                for operator information.
-            actions (tuple[Action, ...]): Available actions the operator
-                must choose from, displayed with descriptions.
+            ephemeral_context (bool):
+                Context persistence flag, displayed for operator
+                information.
+            actions (tuple[Action, ...]):
+                Available actions the operator must choose from,
+                displayed with descriptions.
+            silent (bool):
+                If `True`, pick an action without saying anything out
+                loud about it. Failed actions are still retried as
+                usual, and `priority` still applies.
 
         Returns:
             tuple[str, str | None]: Tuple containing:
