@@ -1,5 +1,5 @@
 # Neuro-API
-Python SDK for the [Neuro API](https://github.com/VedalAI/neuro-game-sdk)
+Python SDK for the [Neuro API](https://github.com/VedalAI/neuro-sdk)
 
 <!-- BADGIE TIME -->
 
